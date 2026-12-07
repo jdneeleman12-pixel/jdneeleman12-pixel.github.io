@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Case Math Drill | John Neeleman</title>
+<style>
+  :root {
+    --navy: #0f2340;
+    --navy-2: #17325a;
+    --card: #ffffff;
+    --ink: #1c2633;
+    --muted: #6b7686;
+    --gold: #d4a63a;
+    --green: #1f8a4c;
+    --red: #c0392b;
+    --line: #e3e7ee;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: linear-gradient(160deg, var(--navy) 0%, var(--navy-2) 100%);
+    font-family: "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    color: var(--ink);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  header {
+    width: 100%;
+    max-width: 760px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 18px 20px;
+    color: #dfe6f1;
+    font-size: 14px;
+  }
+  header a { color: #dfe6f1; text-decoration: none; }
+  header a:hover { color: var(--gold); }
+  .brand { font-weight: 700; letter-spacing: 0.5px; }
+  .brand span { color: var(--gold); }
+  main {
+    width: 100%;
+    max-width: 760px;
+    padding: 0 20px 40px;
+  }
+  .panel {
+    background: var(--card);
+    border-radius: 14px;
+    padding: 32px;
+    box-shadow: 0 18px 40px rgba(0,0,0,0.25);
+  }
+  h1 { margin: 0 0 6px; font-size: 30px; color: var(--navy); }
+  .sub { color: var(--muted); margin: 0 0 24px; line-height: 1.5; }
+  .label { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); margin: 18px 0 8px; }
+  .choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+  .choice {
+    border: 2px solid var(--line);
+    border-radius: 10px;
+    padding: 12px 14px;
+    cursor: pointer;
+    background: #fff;
+    text-align: left;
+    font: inherit;
+    color: var(--ink);
+    transition: border-color .15s, background .15s;
+  }
+  .choice strong { display: block; font-size: 15px; }
+  .choice small { color: var(--muted); }
+  .choice:hover { border-color: #b9c4d6; }
+  .choice.selected { border-color: var(--navy); background: #f1f5fb; }
+  .btn {
+    display: inline-block;
+    border: none;
+    border-radius: 10px;
+    padding: 14px 26px;
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+    background: var(--gold);
+    color: var(--navy);
+    margin-top: 26px;
+  }
+  .btn:hover { filter: brightness(1.05); }
+  .btn.secondary { background: #eef1f6; color: var(--navy); margin-left: 8px; }
+  .best { margin-top: 16px; color: var(--muted); font-size: 14px; }
+
+  /* Game screen */
+  .hud { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
+  .stat { background: #f4f6fa; border-radius: 8px; padding: 8px 14px; min-width: 90px; text-align: center; }
+  .stat b { display: block; font-size: 20px; color: var(--navy); }
+  .stat span { font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); }
+  .timer { height: 8px; background: var(--line); border-radius: 4px; overflow: hidden; margin-bottom: 22px; }
+  .timer div { height: 100%; width: 100%; background: var(--green); transition: width .25s linear, background .25s; }
+  .tag { display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: var(--gold); background: var(--navy); padding: 4px 10px; border-radius: 20px; }
+  .question { font-size: 22px; line-height: 1.45; margin: 14px 0 6px; color: var(--navy); min-height: 64px; }
+  .hint { color: var(--muted); font-size: 14px; margin-bottom: 16px; }
+  .answer-row { display: flex; gap: 10px; }
+  .answer-row input {
+    flex: 1;
+    font: inherit;
+    font-size: 20px;
+    padding: 12px 14px;
+    border: 2px solid var(--line);
+    border-radius: 10px;
+    outline: none;
+  }
+  .answer-row input:focus { border-color: var(--navy); }
+  .answer-row .btn { margin-top: 0; }
+  .feedback { min-height: 26px; margin-top: 14px; font-weight: 600; }
+  .feedback.good { color: var(--green); }
+  .feedback.bad { color: var(--red); }
+  .skip { background: none; border: none; color: var(--muted); cursor: pointer; font: inherit; margin-top: 8px; text-decoration: underline; padding: 0; }
+
+  /* Results */
+  .grade { font-size: 56px; font-weight: 800; color: var(--navy); margin: 4px 0; }
+  .verdict { font-size: 18px; color: var(--ink); margin-bottom: 20px; }
+  table { width: 100%; border-collapse: collapse; margin-top: 18px; font-size: 14px; }
+  th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: 1px; }
+  .ok { color: var(--green); font-weight: 700; }
+  .no { color: var(--red); font-weight: 700; }
+  .hidden { display: none; }
+  footer { color: #9fb0c8; font-size: 12px; padding: 0 20px 24px; text-align: center; }
+  @media (max-width: 520px) {
+    .panel { padding: 22px; }
+    .question { font-size: 19px; }
+    .answer-row { flex-direction: column; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">CASE MATH <span>DRILL</span></div>
+  <div><a href="golf.html">&larr; Back to golf page</a> &nbsp;·&nbsp; <a href="index.html">Professional site</a></div>
+</header>
+
+<main>
+  <!-- Start screen -->
+  <section class="panel" id="start">
+    <h1>Sharpen your case math.</h1>
+    <p class="sub">Consulting interviews reward fast, clean math under pressure. Pick a drill, beat the clock and see what the partner thinks of your numbers.</p>
+
+    <div class="label">Drill</div>
+    <div class="choices" id="modeChoices">
+      <button class="choice selected" data-mode="mixed"><strong>Mixed</strong><small>A bit of everything</small></button>
+      <button class="choice" data-mode="mental"><strong>Mental Math</strong><small>Percents, big numbers</small></button>
+      <button class="choice" data-mode="metrics"><strong>Case Metrics</strong><small>Margins, growth, breakeven</small></button>
+      <button class="choice" data-mode="sizing"><strong>Market Sizing</strong><small>Build it from the data</small></button>
+    </div>
+
+    <div class="label">Level</div>
+    <div class="choices" id="levelChoices">
+      <button class="choice" data-level="analyst"><strong>Analyst</strong><small>90 sec · friendly numbers</small></button>
+      <button class="choice selected" data-level="consultant"><strong>Consultant</strong><small>75 sec · interview pace</small></button>
+      <button class="choice" data-level="partner"><strong>Partner</strong><small>60 sec · bigger numbers</small></button>
+    </div>
+
+    <button class="btn" id="startBtn">Start the clock</button>
+    <div class="best" id="bestLine"></div>
+  </section>
+
+  <!-- Game screen -->
+  <section class="panel hidden" id="game">
+    <div class="hud">
+      <div class="stat"><b id="score">0</b><span>Score</span></div>
+      <div class="stat"><b id="streak">0</b><span>Streak</span></div>
+      <div class="stat"><b id="answered">0</b><span>Answered</span></div>
+      <div class="stat"><b id="timeLeft">0</b><span>Seconds</span></div>
+    </div>
+    <div class="timer"><div id="timerBar"></div></div>
+    <span class="tag" id="qType">Mental Math</span>
+    <div class="question" id="question"></div>
+    <div class="hint" id="hint"></div>
+    <form class="answer-row" id="answerForm" autocomplete="off">
+      <input id="answer" inputmode="decimal" placeholder="Type your answer, e.g. 2.4M or 35%" aria-label="Your answer">
+      <button class="btn" type="submit">Submit</button>
+    </form>
+    <button class="skip" id="skipBtn" type="button">Skip (no penalty, but breaks your streak)</button>
+    <div class="feedback" id="feedback"></div>
+  </section>
+
+  <!-- Results screen -->
+  <section class="panel hidden" id="results">
+    <div class="label">Final score</div>
+    <div class="grade" id="finalScore">0</div>
+    <div class="verdict" id="verdict"></div>
+    <div class="hud">
+      <div class="stat"><b id="rAccuracy">0%</b><span>Accuracy</span></div>
+      <div class="stat"><b id="rCorrect">0</b><span>Correct</span></div>
+      <div class="stat"><b id="rBestStreak">0</b><span>Best streak</span></div>
+      <div class="stat"><b id="rAvg">0s</b><span>Avg / question</span></div>
+    </div>
+    <button class="btn" id="againBtn">Run it back</button>
+    <button class="btn secondary" id="menuBtn">Change drill</button>
+    <table>
+      <thead><tr><th>Question</th><th>You</th><th>Answer</th></tr></thead>
+      <tbody id="review"></tbody>
+    </table>
+  </section>
+</main>
+
+<footer>Built by John Neeleman in collaboration with AI. Answers within 2% count as correct, just like a reasonable case interviewer.</footer>
+
+<script>
+(function () {
+  // ---------- Helpers ----------
+  const $ = (id) => document.getElementById(id);
+  const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+  const rand = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
+
+  // Format a number with K / M / B suffixes for readable questions and answers
+  function fmt(n, money) {
+    const sign = n < 0 ? "-" : "";
+    const a = Math.abs(n);
+    const pre = money ? "$" : "";
+    const trim = (x) => parseFloat(x.toFixed(2)).toString();
+    if (a >= 1e9) return sign + pre + trim(a / 1e9) + "B";
+    if (a >= 1e6) return sign + pre + trim(a / 1e6) + "M";
+    if (a >= 1e4) return sign + pre + trim(a / 1e3) + "K";
+    return sign + pre + trim(a).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+  }
+
+  // Parse answers like "2.4M", "$1,200", "35%", "1.5b", "300k"
+  function parseAnswer(raw) {
+    let s = String(raw).trim().toLowerCase().replace(/[$,\s]/g, "").replace("%", "");
+    const mult = { k: 1e3, m: 1e6, mm: 1e6, b: 1e9, bn: 1e9, t: 1e12 };
+    const m = s.match(/^(-?\d*\.?\d+)(k|mm|m|bn|b|t)?$/);
+    if (!m) return NaN;
+    return parseFloat(m[1]) * (m[2] ? mult[m[2]] : 1);
+  }
+
+  const isClose = (guess, truth) => {
+    if (!isFinite(guess)) return false;
+    if (truth === 0) return Math.abs(guess) < 1e-9;
+    return Math.abs(guess - truth) / Math.abs(truth) <= 0.02;
+  };
+
+  // ---------- Question generators ----------
+  // Each returns { type, text, hint, answer, display }
+  const LEVEL = {
+    analyst:    { time: 90, scale: 1 },
+    consultant: { time: 75, scale: 2 },
+    partner:    { time: 60, scale: 3 }
+  };
+  let level = "consultant";
+
+  const mental = [
+    function percentOf() {
+      const p = pick([5, 10, 15, 20, 25, 30, 35, 40, 45, 60, 75, 85]);
+      const n = rand(2, 12 * LEVEL[level].scale) * pick([100, 200, 400, 1000]);
+      const ans = (p * n) / 100;
+      return { type: "Mental Math", text: `What is ${p}% of ${fmt(n)}?`, hint: "Exact number", answer: ans, display: fmt(ans) };
+    },
+    function bigMultiply() {
+      const a = pick([12, 15, 25, 35, 45, 60, 75]);
+      const b = pick([20, 40, 60, 80, 120, 300]);
+      const unitA = pick([1e3, 1e6]);
+      const ans = a * unitA * b;
+      return { type: "Mental Math", text: `${fmt(a * unitA)} × ${b} = ?`, hint: "Use K, M or B, e.g. 2.7B", answer: ans, display: fmt(ans) };
+    },
+    function bigDivide() {
+      const q = pick([15, 20, 25, 30, 40, 50, 75, 120]);
+      const d = pick([3, 4, 6, 8, 12, 60]) * pick([1e3, 1e4]);
+      const n = q * d;
+      return { type: "Mental Math", text: `${fmt(n)} ÷ ${fmt(d)} = ?`, hint: "Exact number", answer: q, display: fmt(q) };
+    }
+  ];
+
+  const metrics = [
+    function margin() {
+      const rev = rand(2, 9) * 50 * LEVEL[level].scale;
+      const m = pick([5, 10, 12, 15, 20, 25, 30, 40]);
+      const cost = rev * (1 - m / 100);
+      return { type: "Case Metrics", text: `Revenue is ${fmt(rev * 1e6, true)} and total costs are ${fmt(cost * 1e6, true)}. What is the profit margin?`, hint: "Answer in %, e.g. 18%", answer: m, display: m + "%" };
+    },
+    function growth() {
+      const start = rand(4, 20) * 10;
+      const g = pick([5, 10, 15, 20, 25, 40, 50, -10, -20]);
+      const end = start * (1 + g / 100);
+      return { type: "Case Metrics", text: `Sales went from ${fmt(start * 1e6, true)} last year to ${fmt(end * 1e6, true)} this year. What was the growth rate?`, hint: "Answer in % (negative if it shrank)", answer: g, display: g + "%" };
+    },
+    function breakeven() {
+      const price = pick([20, 40, 50, 60, 80, 100, 150]);
+      const vc = price * pick([0.25, 0.4, 0.5, 0.6, 0.75]);
+      const units = rand(2, 9) * 10000 * LEVEL[level].scale;
+      const fixed = units * (price - vc);
+      return { type: "Case Metrics", text: `A product sells for $${price} with a variable cost of $${vc} per unit. Fixed costs are ${fmt(fixed, true)}. How many units to break even?`, hint: "Units, e.g. 45K", answer: units, display: fmt(units) };
+    },
+    function payback() {
+      const save = pick([2, 4, 5, 8, 10, 12]) * 1e5 * LEVEL[level].scale;
+      const yrs = pick([1.5, 2, 2.5, 3, 4, 5]);
+      const inv = save * yrs;
+      return { type: "Case Metrics", text: `A client invests ${fmt(inv, true)} in automation that saves ${fmt(save, true)} per year. What is the payback period?`, hint: "Years, e.g. 2.5", answer: yrs, display: yrs + " years" };
+    },
+    function share() {
+      const mkt = pick([2, 4, 5, 8, 10]) * 1e9;
+      const s = pick([2, 5, 8, 10, 12, 15, 20, 25]);
+      const rev = (mkt * s) / 100;
+      return { type: "Case Metrics", text: `The market is ${fmt(mkt, true)} and our client's revenue is ${fmt(rev, true)}. What is the client's market share?`, hint: "Answer in %", answer: s, display: s + "%" };
+    }
+  ];
+
+  const sizing = [
+    function golfBalls() {
+      const golfers = pick([20, 25, 30]) * 1e6;
+      const rounds = pick([10, 12, 15, 20]);
+      const balls = pick([2, 3]);
+      const price = pick([2, 3, 4]);
+      const ans = golfers * rounds * balls * price;
+      return { type: "Market Sizing", text: `There are ${fmt(golfers)} US golfers. Each plays ${rounds} rounds a year and loses ${balls} balls per round. A ball costs $${price}. What is the annual US spend on replacing lost golf balls?`, hint: "Dollars, e.g. 1.2B", answer: ans, display: fmt(ans, true) };
+    },
+    function dogFood() {
+      const pop = pick([1, 2, 4, 8]) * 1e6;
+      const own = pick([20, 25, 40, 50]);
+      const bags = pick([6, 10, 12]);
+      const price = pick([30, 40, 50]);
+      const ans = pop * (own / 100) * bags * price;
+      return { type: "Market Sizing", text: `A metro area has ${fmt(pop)} households. ${own}% own a dog, and each dog household buys ${bags} bags of food a year at $${price} a bag. How big is the annual dog food market?`, hint: "Dollars, e.g. 480M", answer: ans, display: fmt(ans, true) };
+    },
+    function skiPasses() {
+      const visits = pick([3, 4, 5, 6]) * 1e6;
+      const pass = pick([40, 50, 60]);
+      const avgDays = pick([10, 15, 20]);
+      const price = pick([600, 800, 1000]);
+      const ans = (visits * (pass / 100) / avgDays) * price;
+      return { type: "Market Sizing", text: `Utah resorts see ${fmt(visits)} skier visits a year. ${pass}% of visits come from season-pass holders, who ski ${avgDays} days each. A pass costs $${price}. What is annual season-pass revenue?`, hint: "Dollars, e.g. 75M (passes = pass visits ÷ days per holder)", answer: ans, display: fmt(ans, true) };
+    },
+    function coffee() {
+      const workers = pick([5, 8, 10]) * 1e6;
+      const pct = pick([30, 40, 50]);
+      const cups = pick([3, 4, 5]);
+      const price = pick([4, 5]);
+      const weeks = 50;
+      const ans = workers * (pct / 100) * cups * price * weeks;
+      return { type: "Market Sizing", text: `A city has ${fmt(workers)} office workers. ${pct}% buy coffee out, ${cups} times a week at $${price} a cup, ${weeks} weeks a year. What is the annual market?`, hint: "Dollars, e.g. 3B", answer: ans, display: fmt(ans, true) };
+    }
+  ];
+
+  const pools = { mental, metrics, sizing, mixed: [...mental, ...metrics, ...sizing] };
+
+  // ---------- Game state ----------
+  let mode = "mixed";
+  let state = null;
+  let tick = null;
+
+  const storeKey = () => `caseMathBest_${mode}_${level}`;
+  function getBest() { try { return parseInt(localStorage.getItem(storeKey()) || "0", 10); } catch (e) { return 0; } }
+  function setBest(v) { try { localStorage.setItem(storeKey(), String(v)); } catch (e) {} }
+
+  function showBest() {
+    const b = getBest();
+    $("bestLine").textContent = b > 0 ? `Your best on this drill and level: ${b} points` : "No score yet on this drill and level. Set the bar.";
+  }
+
+  function select(groupId, attr, value) {
+    document.querySelectorAll(`#${groupId} .choice`).forEach((el) => el.classList.toggle("selected", el.dataset[attr] === value));
+  }
+
+  document.querySelectorAll("#modeChoices .choice").forEach((el) =>
+    el.addEventListener("click", () => { mode = el.dataset.mode; select("modeChoices", "mode", mode); showBest(); }));
+  document.querySelectorAll("#levelChoices .choice").forEach((el) =>
+    el.addEventListener("click", () => { level = el.dataset.level; select("levelChoices", "level", level); showBest(); }));
+
+  function show(id) {
+    ["start", "game", "results"].forEach((s) => $(s).classList.toggle("hidden", s !== id));
+  }
+
+  function nextQuestion() {
+    let q;
+    do { q = pick(pools[mode])(); } while (state.current && q.text === state.current.text);
+    state.current = q;
+    state.qStart = Date.now();
+    $("qType").textContent = q.type;
+    $("question").textContent = q.text;
+    $("hint").textContent = q.hint;
+    $("answer").value = "";
+    $("answer").focus();
+  }
+
+  function updateHud() {
+    $("score").textContent = state.score;
+    $("streak").textContent = state.streak;
+    $("answered").textContent = state.log.length;
+    const left = Math.max(0, Math.ceil((state.end - Date.now()) / 1000));
+    $("timeLeft").textContent = left;
+    const pct = (left / LEVEL[level].time) * 100;
+    const bar = $("timerBar");
+    bar.style.width = pct + "%";
+    bar.style.background = pct > 50 ? "var(--green)" : pct > 20 ? "var(--gold)" : "var(--red)";
+  }
+
+  function startGame() {
+    state = { score: 0, streak: 0, bestStreak: 0, log: [], current: null, end: Date.now() + LEVEL[level].time * 1000 };
+    $("feedback").textContent = "";
+    show("game");
+    nextQuestion();
+    updateHud();
+    clearInterval(tick);
+    tick = setInterval(() => { updateHud(); if (Date.now() >= state.end) endGame(); }, 250);
+  }
+
+  function record(given, correct) {
+    const q = state.current;
+    const secs = (Date.now() - state.qStart) / 1000;
+    state.log.push({ text: q.text, given, display: q.display, correct, secs });
+  }
+
+  $("answerForm").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const raw = $("answer").value;
+    if (!raw.trim()) return;
+    const correct = isClose(parseAnswer(raw), state.current.answer);
+    record(raw, correct);
+    const fb = $("feedback");
+    if (correct) {
+      state.streak += 1;
+      state.bestStreak = Math.max(state.bestStreak, state.streak);
+      // Points: 10 base, +2 per streak step (max +10), +5 for sizing questions
+      const pts = 10 + Math.min(state.streak - 1, 5) * 2 + (state.current.type === "Market Sizing" ? 5 : 0);
+      state.score += pts;
+      fb.className = "feedback good";
+      fb.textContent = `Correct, +${pts}` + (state.streak >= 3 ? ` · ${state.streak} in a row` : "");
+    } else {
+      state.streak = 0;
+      fb.className = "feedback bad";
+      fb.textContent = `Not quite. That one was ${state.current.display}`;
+    }
+    nextQuestion();
+    updateHud();
+  });
+
+  $("skipBtn").addEventListener("click", () => {
+    record("(skipped)", false);
+    state.streak = 0;
+    $("feedback").className = "feedback bad";
+    $("feedback").textContent = `Skipped. That one was ${state.current.display}`;
+    nextQuestion();
+    updateHud();
+  });
+
+  function verdictFor(score, acc) {
+    if (score >= 150 && acc >= 85) return "Partner says: \"Crisp numbers. Put this person in front of the client.\"";
+    if (score >= 90 && acc >= 70) return "Partner says: \"Strong. Tighten the speed and you're there.\"";
+    if (score >= 40) return "Partner says: \"Good structure. Let's get those reps in before the next round.\"";
+    return "Partner says: \"Let's grab a whiteboard and walk through it together.\"";
+  }
+
+  function endGame() {
+    clearInterval(tick);
+    const log = state.log;
+    const correct = log.filter((r) => r.correct).length;
+    const acc = log.length ? Math.round((correct / log.length) * 100) : 0;
+    const avg = log.length ? (log.reduce((s, r) => s + r.secs, 0) / log.length).toFixed(1) : "0";
+    const prev = getBest();
+    if (state.score > prev) setBest(state.score);
+
+    $("finalScore").textContent = state.score;
+    $("verdict").textContent = verdictFor(state.score, acc) + (state.score > prev && state.score > 0 ? "  New personal best!" : "");
+    $("rAccuracy").textContent = acc + "%";
+    $("rCorrect").textContent = `${correct}/${log.length}`;
+    $("rBestStreak").textContent = state.bestStreak;
+    $("rAvg").textContent = avg + "s";
+
+    const tbody = $("review");
+    tbody.innerHTML = "";
+    log.forEach((r) => {
+      const tr = document.createElement("tr");
+      const tdQ = document.createElement("td"); tdQ.textContent = r.text;
+      const tdY = document.createElement("td"); tdY.textContent = r.given; tdY.className = r.correct ? "ok" : "no";
+      const tdA = document.createElement("td"); tdA.textContent = r.display;
+      tr.append(tdQ, tdY, tdA);
+      tbody.appendChild(tr);
+    });
+    show("results");
+  }
+
+  $("startBtn").addEventListener("click", startGame);
+  $("againBtn").addEventListener("click", startGame);
+  $("menuBtn").addEventListener("click", () => { show("start"); showBest(); });
+
+  showBest();
+})();
+</script>
+</body>
+</html>
